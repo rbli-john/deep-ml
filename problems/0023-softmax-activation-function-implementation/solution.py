@@ -11,4 +11,7 @@ def softmax(scores: list[float]) -> list[float]:
     """
     # Your implementation here
     scores = torch.as_tensor(scores, dtype=torch.float32)
-    return F.softmax(scores, dim=-1).tolist()
+    max_s = torch.max(scores)
+    scores -= max_s
+    exp_s = torch.exp(scores)
+    return (exp_s / torch.sum(exp_s)).tolist()
