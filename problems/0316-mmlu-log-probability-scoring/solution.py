@@ -1,19 +1,8 @@
-import numpy as np
-
-
-def softmax(logit: np.ndarray):
-    # [n, 1]
-    max_logit = np.max(logit, axis=-1, keepdims=True)
-    # [n, d]
-    logit = logit - max_logit  # for numerical stability
-    # [n, d]
-    exp_logit = np.exp(logit)
-    return exp_logit / np.sum(exp_logit, axis=-1, keepdims=True)
-
+import torch
 
 def mmlu_log_prob_score(log_probs: list, correct_answers: list) -> dict:
     """
-    Compute MMLU-style log-probability scoring metrics.
+    Compute MMLU-style log-probability scoring metrics using PyTorch.
     
     Args:
         log_probs: List of lists, where each inner list contains 
@@ -23,22 +12,17 @@ def mmlu_log_prob_score(log_probs: list, correct_answers: list) -> dict:
     Returns:
         Dictionary with 'accuracy', 'predictions', and 'avg_correct_prob'
     """
-    # print('hello', flush=True)
-    logit = np.array(log_probs, dtype=np.float32)
-    correct_answers = np.array(correct_answers, dtype=np.int64)
+    ligit = torch.as_tensor(log_probs)
+    correct_answers = torch.as_tensor(correct_answers, dtype=torch.int64)
     # [n]
-    predict = np.argmax(logit, axis=-1)
-    accuracy = np.mean(predict == correct_answers)
-
-    # print('check 0')
+    predict = torch.argmax(ligit, dim=-1)
+    acc = torch.mean((predict == correct_answers).float()).item()
     # [n, d]
-    prob = softmax(logit)
-    # print('check 1')
-    # [n]
-    correct_prob = prob[np.arange(predict.shape[0]), correct_answers]
+    prob = torch.softmax(ligit, dim=-1)
+    correct_prob = prob[torch.arange(prob.shape[0]), correct_answers]
 
     return {
-        'accuracy': accuracy,
-        'predictions': predict,
-        'avg_correct_prob': np.mean(correct_prob)
+        'accuracy': acc, 
+        'predictions': predict.tolist(),
+        'avg_correct_prob': correct_prob.mean()
     }
